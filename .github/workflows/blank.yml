@@ -35,7 +35,7 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Fix Kotlin source and Java/Kotlin targets
+      - name: Fix MainActivity Point import and Java/Kotlin targets
         run: |
           python3 - <<'PY'
           import os
@@ -44,42 +44,31 @@ jobs:
           root = Path(os.environ["PROJECT_DIR"])
           app = root / "app"
 
-          farm_file = app / "src/main/java/com/hayday/autofarmer/storage/FarmProfile.kt"
+          config_file = app / "src/main/java/com/hayday/autofarmer/storage/FarmConfig.kt"
           activity_file = app / "src/main/java/com/hayday/autofarmer/ui/MainActivity.kt"
           gradle_file = app / "build.gradle.kts"
 
-          for path in (farm_file, activity_file, gradle_file):
+          for path in (config_file, activity_file, gradle_file):
               if not path.is_file():
                   raise SystemExit(f"Required project file not found: {path}")
 
-          # Define the shared coordinate type in the storage package.
-          farm_text = farm_file.read_text()
-          if "data class Point(" not in farm_text:
-              marker = "import java.util.UUID"
-              if marker not in farm_text:
-                  raise SystemExit("Could not find the expected imports in FarmProfile.kt")
-              farm_text = farm_text.replace(
-                  marker,
-                  marker + "\n\ndata class Point(val x: Int, val y: Int)",
-                  1
-              )
-              farm_file.write_text(farm_text)
+          # Point is already declared in FarmConfig.kt in the storage package.
+          config_text = config_file.read_text()
+          if "data class Point(" not in config_text:
+              raise SystemExit("Point declaration was not found in FarmConfig.kt")
 
-          # Import the shared Point type into MainActivity.
+          # FarmProfile.kt is in the same package, so it can use Point directly.
+          # MainActivity is in another package and needs this import.
           activity_text = activity_file.read_text()
           point_import = "import com.hayday.autofarmer.storage.Point"
           if point_import not in activity_text:
               marker = "import com.hayday.autofarmer.storage.FarmProfileStore"
               if marker not in activity_text:
-                  raise SystemExit("Could not find the expected storage imports in MainActivity.kt")
-              activity_text = activity_text.replace(
-                  marker,
-                  marker + "\n" + point_import,
-                  1
-              )
+                  raise SystemExit("Could not find expected storage imports in MainActivity.kt")
+              activity_text = activity_text.replace(marker, marker + "\n" + point_import, 1)
               activity_file.write_text(activity_text)
 
-          # The supplied app/build.gradle.kts has no explicit Java/Kotlin targets.
+          # Set Java/Kotlin bytecode targets to 17 if not already configured.
           gradle_text = gradle_file.read_text()
           if "sourceCompatibility" not in gradle_text and "jvmTarget" not in gradle_text:
               closing = gradle_text.rfind("}")
@@ -98,7 +87,7 @@ jobs:
               gradle_text = gradle_text[:closing] + target_config + gradle_text[closing:]
               gradle_file.write_text(gradle_text)
 
-          print("Applied Point and Java/Kotlin target fixes.")
+          print("Point import fixed without creating a duplicate declaration.")
           PY
 
       - name: Build Debug APK
