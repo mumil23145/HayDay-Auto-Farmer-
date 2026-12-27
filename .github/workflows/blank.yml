@@ -36,6 +36,38 @@ jobs:
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+      - name: Fix Java and Kotlin versions
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
+          s = p.read_text()
+
+          if "compileOptions" not in s:
+              pos = s.rfind("\n}")
+              if pos == -1:
+                  raise SystemExit("Could not find android block")
+              s = s[:pos] + """
+          
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          """ + s[pos:]
+
+          s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
+          s = s.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
+          s = s.replace('jvmTarget = "8"', 'jvmTarget = "17"')
+          p.write_text(s)
+          print("Java and Kotlin targets set to 17")
+          PY
+
       - name: Build Debug APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
 
