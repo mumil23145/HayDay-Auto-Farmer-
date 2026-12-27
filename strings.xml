@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">HayDay Auto Farmer</string>
+    <string name="accessibility_description">يسمح للتطبيق بتنفيذ نقرات الزراعة والحصاد بعد تفعيل الخدمة يدوياً.</string>
+</resources>
