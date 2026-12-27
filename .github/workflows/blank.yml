@@ -27,7 +27,7 @@ jobs:
 
       - name: Extract project ZIP
         run: |
-          unzip -q HayDayAutoFarmer-UI-Updated.zip -d extracted
+          unzip -q HayDayAutoFarmer-UI-Fixed-Buttons.zip -d extracted
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")
           if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
             echo "Android project structure was not found in HayDayAutoFarmer.zip"
